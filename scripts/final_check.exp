@@ -1,0 +1,36 @@
+#!/usr/bin/expect
+set timeout 15
+spawn ssh -o StrictHostKeyChecking=no root@118.89.16.38
+expect "password:"
+send "qjs020108..\r"
+expect "# "
+
+# Check nginx config properly
+send "cat /etc/nginx/sites-enabled/default 2>/dev/null || ls /etc/nginx/sites-enabled/ 2>/dev/null || cat /etc/nginx/nginx.conf 2>/dev/null | head -40\r"
+expect "# "
+send "echo '===NGINX_CONFIG_END==='\r"
+expect "# "
+
+# Check why cron didn't run (check syslog for cron)
+send "grep -i 'bidding\|daily_run' /var/log/syslog 2>/dev/null | tail -10 || journalctl -u cron --no-pager -n 20 2>/dev/null\r"
+expect "# "
+send "echo '===CRON_SYSLOG==='\r"
+expect "# "
+
+# Check database count (fixing sqlite quoting)
+send "cd /opt/bidding-aggregator && /opt/bidding-aggregator/venv/bin/python3 -c \"
+from app import create_app
+from app.models import db, BiddingNotice
+from sqlalchemy import func
+app = create_app()
+with app.app_context():
+    total = BiddingNotice.query.count()
+    today = BiddingNotice.query.filter(func.date(BiddingNotice.publish_date) == func.current_date()).count()
+    print(f'Total: {total}, Today: {today}')
+\"\r"
+expect "# "
+send "echo '===DB_DONE==='\r"
+expect "# "
+
+send "exit\r"
+expect eof

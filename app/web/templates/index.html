@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+{% block title %}IT招投标情报平台 — 商机监控{% endblock %}
+
+{% block content %}
+
+{# ━━━━━━ Page Header ━━━━━━ #}
+<div class="page-header">
+  <div class="page-header-left">
+    <h2>商机仪表盘</h2>
+    <p>{{ today.strftime('%Y年%m月%d日') }} · 实时招标数据监控</p>
+  </div>
+  <div class="page-header-right">
+    <span class="badge-date">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+      数据更新至 {{ today.strftime('%m/%d') }}
+    </span>
+  </div>
+</div>
+
+{# ━━━━━━ KPI Row ━━━━━━ #}
+<div class="kpi-grid">
+  <div class="kpi-card kpi-primary">
+    <div class="kpi-icon">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+    </div>
+    <div class="kpi-label">今日新增项目</div>
+    <div class="kpi-value">{{ today_new }}</div>
+    <div class="kpi-sub">
+      {% if daily_change >= 0 %}
+      <span class="kpi-trend-up">↑ {{ daily_change|abs }}%</span>
+      {% else %}
+      <span class="kpi-trend-down">↓ {{ daily_change|abs }}%</span>
+      {% endif %}
+      <span class="kpi-muted">vs 昨日</span>
+    </div>
+  </div>
+  <a href="{{ url_for('web.index', category='互联网设备') }}" class="kpi-card kpi-device">
+    <div class="kpi-icon">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+    </div>
+    <div class="kpi-label">互联网设备</div>
+    <div class="kpi-value">{{ device_count }}</div>
+    <div class="kpi-sub"><span class="kpi-muted">占比 {{ category_data[0].pct }}%</span></div>
+  </a>
+  <a href="{{ url_for('web.index', category='互联网服务') }}" class="kpi-card kpi-service">
+    <div class="kpi-icon">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+    </div>
+    <div class="kpi-label">互联网服务</div>
+    <div class="kpi-value">{{ service_count }}</div>
+    <div class="kpi-sub"><span class="kpi-muted">占比 {{ category_data[1].pct }}%</span></div>
+  </a>
+  <a href="{{ url_for('web.subscriptions') }}" class="kpi-card kpi-purple">
+    <div class="kpi-icon">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+    </div>
+    <div class="kpi-label">订阅关键词</div>
+    <div class="kpi-value">{{ sub_keywords|length if sub_keywords else 0 }}</div>
+    <div class="kpi-sub"><span class="kpi-muted">{% if sub_matches %}今日匹配 {{ sub_matches|length }} 条{% else %}点击设置订阅{% endif %}</span></div>
+  </a>
+  <a href="{{ url_for('web.search') }}" class="kpi-card kpi-neutral">
+    <div class="kpi-icon">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+    </div>
+    <div class="kpi-label">累计收录</div>
+    <div class="kpi-value">{{ total_count }}</div>
+    <div class="kpi-sub"><span class="kpi-muted">本月新增 {{ month_count }} 条</span></div>
+  </a>
+</div>
+
+{# ━━━━━━ Starred + Subscription Matches ━━━━━━ #}
+{% if starred_notices or sub_matches %}
+<div class="highlights-row">
+  {% if starred_notices %}
+  <div class="panel highlight-panel">
+    <div class="panel-header">
+      <h3>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="#f59e0b" stroke="#f59e0b" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+        我关注的项目
+      </h3>
+      <span class="panel-badge">{{ starred_notices|length }} 条</span>
+    </div>
+    <div class="panel-body">
+      <div class="mini-list">
+        {% for sn in starred_notices[:8] %}
+        <a href="{{ url_for('web.detail', notice_id=sn.id) }}" class="mini-item">
+          <span class="mini-title">{{ sn.title[:60] }}{% if sn.title|length > 60 %}...{% endif %}</span>
+          <span class="mini-meta">
+            {% if sn.region %}{{ sn.region }} · {% endif %}
+            {{ sn.publish_date.strftime('%m/%d') if sn.publish_date else '-' }}
+            {% if sn.budget_amount %} · ¥{{ "%.0f"|format(sn.budget_amount) }}万{% endif %}
+          </span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if sub_matches %}
+  <div class="panel highlight-panel">
+    <div class="panel-header">
+      <h3>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+        订阅匹配今日新增
+      </h3>
+      <span class="panel-badge">{{ sub_matches|length }} 条匹配</span>
+    </div>
+    <div class="panel-body">
+      <div class="mini-list">
+        {% for mn in sub_matches[:8] %}
+        <a href="{{ url_for('web.detail', notice_id=mn.id) }}" class="mini-item">
+          <span class="mini-title">{{ mn.title[:60] }}{% if mn.title|length > 60 %}...{% endif %}</span>
+          <span class="mini-meta">
+            {% if mn.region %}{{ mn.region }} · {% endif %}
+            {{ mn.publish_date.strftime('%m/%d') if mn.publish_date else '-' }}
+            · {{ mn.category or '-' }}
+          </span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{# ━━━━━━ Analytics Row 1: 7-Day Trend + Budget ━━━━━━ #}
+<div class="analytics-row">
+  {# 7-Day Trend #}
+  <div class="panel panel-wide">
+    <div class="panel-header">
+      <h3>近 7 天新增项目</h3>
+      <span class="panel-badge">日监控</span>
+    </div>
+    <div class="panel-body">
+      <div class="bar-chart">
+        {% set mx = max_trend if max_trend > 0 else 1 %}
+        {% for d in trend_data %}
+        <div class="bar-col{% if loop.last %} today{% endif %}">
+          <div class="bar-val">{{ d.count }}</div>
+          <div class="bar-fill" style="height:{{ (d.count / mx * 100)|int if mx > 0 else 0 }}%"></div>
+          <div class="bar-date">{{ d.date }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  {# Budget Distribution #}
+  <div class="panel">
+    <div class="panel-header">
+      <h3>预算区间</h3>
+      <span class="panel-badge">万元</span>
+    </div>
+    <div class="panel-body">
+      {% if max_budget_cnt > 0 %}
+      <ol class="rank-list">
+        {% for b in budget_stats %}
+        <li>
+          <span class="rank-name">{{ b.label }}</span>
+          <span class="rank-bar-bg"><span class="rank-bar-fill" style="width:{{ (b.count / max_budget_cnt * 100)|int }}%; background: linear-gradient(90deg, #8b5cf6 0%, #c4b5fd 100%);"></span></span>
+          <span class="rank-num">{{ b.count }}</span>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <div class="empty">暂无预算数据</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{# ━━━━━━ Analytics Row 2: Proc Type + Keywords + Regions ━━━━━━ #}
+<div class="analytics-row">
+  {# Procurement Types + Keywords #}
+  <div class="panel panel-wide">
+    <div class="panel-header">
+      <h3>采购方式 &amp; 热点关键词</h3>
+    </div>
+    <div class="panel-body">
+      {% if proc_type_counts %}
+      <div class="proc-type-row">
+        {% for pt, cnt in proc_type_counts.items() %}
+        <span class="pt-chip">{{ pt }} <strong>{{ cnt }}</strong></span>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div class="tag-cloud" style="margin-top:{% if proc_type_counts %}12px{% else %}0{% endif %}">
+        {% for kw, cnt in top_keywords %}
+        <a href="{{ url_for('web.search', q=kw) }}" class="tag-hot" style="opacity:{{ 0.5 + (cnt / max_kw_count * 0.5) }}">
+          {{ kw }}<small>{{ cnt }}</small>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  {# Top Regions #}
+  <div class="panel">
+    <div class="panel-header">
+      <h3>TOP 地区</h3>
+      <span class="panel-badge">区域分布</span>
+    </div>
+    <div class="panel-body">
+      <ol class="rank-list">
+        {% for r, cnt in top_regions %}
+        <li>
+          <span class="rank-name">{{ r }}</span>
+          <span class="rank-bar-bg"><span class="rank-bar-fill" style="width:{{ (cnt / top_regions[0][1] * 100)|int if top_regions else 0 }}%"></span></span>
+          <span class="rank-num">{{ cnt }}</span>
+        </li>
+        {% endfor %}
+      </ol>
+    </div>
+  </div>
+</div>
+
+{# ━━━━━━ Project Feed ━━━━━━ #}
+<div class="panel">
+  <div class="panel-header">
+    <h3>
+      {% if category == '互联网设备' %}互联网设备类项目{% elif category == '互联网服务' %}互联网服务类项目{% else %}最新招标项目{% endif %}
+    </h3>
+    <span class="panel-badge">{{ notices|length }} 条记录</span>
+  </div>
+  <div class="panel-body" style="padding: 12px 20px;">
+    {% for n in notices %}
+    <a href="{{ url_for('web.detail', notice_id=n.id) }}" class="feed-card {% if n.category == '互联网设备' %}feed-device{% elif n.category == '互联网服务' %}feed-service{% endif %}">
+      <div class="feed-main">
+        <div class="feed-title">{{ n.title }}</div>
+        <div class="feed-meta">
+          {% if n.region %}<span class="feed-meta-item">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            {{ n.region }}
+          </span>{% endif %}
+          <span class="feed-meta-item">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            {{ n.publish_date.strftime('%m-%d') if n.publish_date else '-' }}
+          </span>
+          {% if n.procurement_type %}<span class="feed-meta-item feed-proc-type">{{ n.procurement_type }}</span>{% endif %}
+          {% if n.category %}
+          <span class="feed-cat-tag {% if n.category == '互联网设备' %}feed-cat-device{% else %}feed-cat-service{% endif %}">
+            {{ '设备' if n.category == '互联网设备' else '服务' }}
+          </span>
+          {% endif %}
+          {% if n.budget_amount %}<span class="feed-budget">¥{{ "%.0f"|format(n.budget_amount) }}万</span>{% endif %}
+        </div>
+        {% if n.matched_keywords %}
+        <div class="feed-tags">
+          {% for kw in n.get_keywords()[:4] %}
+          <span class="feed-tag">{{ kw }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      <div class="feed-action" onclick="event.preventDefault();event.stopPropagation();toggleStarFeed(event, {{ n.id }}, this)" title="收藏">
+        <button class="star-btn {% if n.id in starred_ids %}starred{% endif %}" style="pointer-events:none;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+        </button>
+      </div>
+    </a>
+    {% endfor %}
+    {% if not notices %}
+    <div class="empty">暂无数据</div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+function toggleStar(ev, id, btn) {
+  ev.preventDefault();
+  ev.stopPropagation();
+  const isStarred = btn.classList.contains('starred');
+  const url = isStarred ? '/unstar/' + id : '/star/' + id;
+  fetch(url, { method: 'POST' }).then(r => r.json()).then(data => {
+    if (data.starred) {
+      btn.classList.add('starred');
+    } else {
+      btn.classList.remove('starred');
+    }
+  });
+}
+function toggleStarFeed(ev, id, wrapper) {
+  ev.preventDefault();
+  ev.stopPropagation();
+  const btn = wrapper.querySelector('.star-btn');
+  const isStarred = btn.classList.contains('starred');
+  const url = isStarred ? '/unstar/' + id : '/star/' + id;
+  fetch(url, { method: 'POST' }).then(r => r.json()).then(data => {
+    if (data.starred) {
+      btn.classList.add('starred');
+    } else {
+      btn.classList.remove('starred');
+    }
+  });
+}
+</script>
+{% endblock %}

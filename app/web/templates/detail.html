@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+{% block title %}{{ notice.title }} — 项目分析{% endblock %}
+
+{% block content %}
+
+{# ━━━━━━ Breadcrumb ━━━━━━ #}
+<div class="breadcrumb">
+  <a href="{{ url_for('web.index') }}">仪表盘</a>
+  <span class="bc-sep">/</span>
+  <a href="{{ url_for('web.search') }}">搜索</a>
+  <span class="bc-sep">/</span>
+  <span class="bc-current">项目分析</span>
+</div>
+
+{# ━━━━━━ Two-Column Layout ━━━━━━ #}
+<div class="detail-layout">
+
+  {# ═══ LEFT: Main Content ═══ #}
+  <div class="detail-main">
+
+    {# Title + Score #}
+    <div class="detail-header">
+      <div class="detail-title-wrap">
+        <h1 class="detail-title">{{ notice.title }}</h1>
+        <div class="detail-title-meta">
+          {% if notice.category %}
+          <span class="d-badge {% if notice.category == '互联网设备' %}d-badge-device{% else %}d-badge-service{% endif %}">
+            {{ notice.category }}
+          </span>
+          {% endif %}
+          <span class="d-meta-item">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            {{ notice.publish_date.strftime('%Y-%m-%d') if notice.publish_date else '-' }}
+          </span>
+          {% if notice.region %}
+          <span class="d-meta-item">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            {{ notice.region }}
+          </span>
+          {% endif %}
+          <span class="d-meta-item">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+            {{ notice.source }}
+          </span>
+          <button class="star-btn-detail {% if is_starred %}starred{% endif %}" onclick="toggleStarDetail({{ notice.id }}, this)" title="{% if is_starred %}取消收藏{% else %}收藏{% endif %}">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            <span class="star-label">{% if is_starred %}已收藏{% else %}收藏{% endif %}</span>
+          </button>
+        </div>
+      </div>
+      {# Score ring #}
+      <div class="score-ring-wrap">
+        <div class="score-ring score-{{ score_level }}">
+          <svg viewBox="0 0 100 100">
+            <circle class="sr-bg" cx="50" cy="50" r="42" fill="none" stroke="#e5e7eb" stroke-width="7"/>
+            <circle class="sr-fill" cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"
+              stroke-dasharray="{{ score_pct * 2.64 }} 264"
+              transform="rotate(-90 50 50)"/>
+          </svg>
+          <div class="sr-content">
+            <span class="sr-value">{{ score }}</span>
+            <span class="sr-label">商机分</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Quick Info Ribbon #}
+    <div class="info-ribbon">
+      <div class="ir-item">
+        <span class="ir-label">采购单位</span>
+        <span class="ir-value">{{ notice.procurement_org or '未公开' }}</span>
+      </div>
+      <div class="ir-divider"></div>
+      <div class="ir-item">
+        <span class="ir-label">采购方式</span>
+        <span class="ir-value">{{ notice.procurement_type or '未公开' }}</span>
+      </div>
+      <div class="ir-divider"></div>
+      <div class="ir-item">
+        <span class="ir-label">预算金额</span>
+        <span class="ir-value ir-budget">{% if notice.budget_amount %}¥{{ "%.2f"|format(notice.budget_amount) }} 万元{% else %}未公开{% endif %}</span>
+      </div>
+      <div class="ir-divider"></div>
+      <div class="ir-item">
+        <span class="ir-label">发布地区</span>
+        <span class="ir-value">{{ notice.region or '-' }}</span>
+      </div>
+      <div class="ir-divider"></div>
+      <div class="ir-item">
+        <span class="ir-label">数据来源</span>
+        <span class="ir-value">{{ notice.source }}</span>
+      </div>
+    </div>
+
+    {# AI Summary Card #}
+    <div class="section-card ai-card">
+      <div class="sc-header">
+        <h3>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2"><path d="M12 2a5 5 0 0 1 5 5v3a5 5 0 0 1-10 0V7a5 5 0 0 1 5-5z"></path><path d="M12 22c-4.5 0-8-3-8-7v-3h16v3c0 4-3.5 7-8 7z"></path></svg>
+          AI 项目摘要
+        </h3>
+        <span class="sc-badge ai-badge">{% if ai_powered %}AI 生成{% else %}智能摘要{% endif %}</span>
+      </div>
+      <div class="sc-body">
+        <p class="ai-summary-text">{{ ai_summary }}</p>
+      </div>
+    </div>
+
+    {# Core Procurement Info #}
+    <div class="section-card">
+      <div class="sc-header">
+        <h3>核心采购信息</h3>
+      </div>
+      <div class="sc-body">
+        <div class="facts-grid">
+          <div class="fact-item">
+            <span class="fact-label">采购单位</span>
+            <span class="fact-value">{{ notice.procurement_org or '未公开' }}</span>
+          </div>
+          <div class="fact-item">
+            <span class="fact-label">行业分类</span>
+            <span class="fact-value">{{ notice.category or '未分类' }}</span>
+          </div>
+          <div class="fact-item">
+            <span class="fact-label">采购方式</span>
+            <span class="fact-value">{{ notice.procurement_type or '未公开' }}</span>
+          </div>
+          <div class="fact-item">
+            <span class="fact-label">预算金额</span>
+            <span class="fact-value">{% if notice.budget_amount %}¥{{ "%.2f"|format(notice.budget_amount) }} 万元{% else %}未公开{% endif %}</span>
+          </div>
+          <div class="fact-item">
+            <span class="fact-label">所在地区</span>
+            <span class="fact-value">{{ notice.region or '-' }}</span>
+          </div>
+          <div class="fact-item">
+            <span class="fact-label">发布日期</span>
+            <span class="fact-value">{{ notice.publish_date.strftime('%Y-%m-%d') if notice.publish_date else '-' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Full Text #}
+    {% if notice.full_text_snippet or notice.description %}
+    <div class="section-card">
+      <div class="sc-header">
+        <h3>公告正文</h3>
+      </div>
+      <div class="sc-body">
+        <div class="full-text">
+          {{ notice.full_text_snippet or notice.description }}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {# Original Source Link #}
+    <div class="original-bar">
+      {% if notice.source_url and notice.source_url != '#' %}
+      <a href="{{ notice.source_url }}" target="_blank" rel="noopener" class="btn-original">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+        查看原始公告
+      </a>
+      {% endif %}
+      <button class="btn-original btn-copy-detail" onclick="copyLink('{{ url_for('web.detail', notice_id=notice.id, _external=True) }}')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+        复制链接
+      </button>
+    </div>
+  </div>
+
+  {# ═══ RIGHT: Sidebar ═══ #}
+  <aside class="detail-sidebar">
+
+    {# Score Card #}
+    <div class="sidebar-card score-detail-card">
+      <h4 class="sidebar-card-title">商机评分</h4>
+      <div class="score-breakdown">
+        <div class="sb-main">
+          <span class="sb-big">{{ score }}</span>
+          <span class="sb-unit">/{{ max_score }} 分</span>
+        </div>
+        <div class="sb-label" style="color:{{ score_color }}">{{ score_label }}</div>
+        <div class="sb-bar-bg">
+          <div class="sb-bar-fill {% if score_level == 'high' %}sb-high{% elif score_level == 'mid' %}sb-mid{% else %}sb-low{% endif %}" style="width:{{ score_pct }}%"></div>
+        </div>
+        <div class="sb-detail">
+          <div class="sb-row">
+            <span class="sb-dot sb-dot-high"></span>
+            <span>核心设备词</span>
+            <span class="sb-cnt">{{ t1_kws|length }} 项 (+{{ t1_kws|length * 3 }})</span>
+          </div>
+          <div class="sb-row">
+            <span class="sb-dot sb-dot-mid"></span>
+            <span>服务/技术词</span>
+            <span class="sb-cnt">{{ t2_kws|length }} 项 (+{{ t2_kws|length * 1 }})</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# AI Keywords #}
+    {% if all_kws %}
+    <div class="sidebar-card">
+      <h4 class="sidebar-card-title">AI 关键词</h4>
+      <div class="sidebar-tags">
+        {% for kw in all_kws[:12] %}
+        <a href="{{ url_for('web.search', q=kw) }}" class="s-tag {% if kw in t1_kws %}s-tag-t1{% else %}s-tag-t2{% endif %}">{{ kw }}</a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {# Similar Projects #}
+    {% if similar %}
+    <div class="sidebar-card">
+      <h4 class="sidebar-card-title">相似项目</h4>
+      <div class="similar-list">
+        {% for s in similar[:5] %}
+        <a href="{{ url_for('web.detail', notice_id=s.id) }}" class="similar-item">
+          <span class="sim-title">{{ s.title[:50] }}{% if s.title|length > 50 %}...{% endif %}</span>
+          <span class="sim-meta">
+            {% if s.region %}{{ s.region }} · {% endif %}
+            {{ s.publish_date.strftime('%m/%d') if s.publish_date else '-' }}
+          </span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {# Same Org History #}
+    {% if org_projects %}
+    <div class="sidebar-card">
+      <h4 class="sidebar-card-title">
+        同单位历史
+        <span class="scs-extra">共 {{ org_total }} 条</span>
+      </h4>
+      <div class="similar-list">
+        {% for op in org_projects[:5] %}
+        <a href="{{ url_for('web.detail', notice_id=op.id) }}" class="similar-item">
+          <span class="sim-title">{{ op.title[:50] }}{% if op.title|length > 50 %}...{% endif %}</span>
+          <span class="sim-meta">
+            {{ op.publish_date.strftime('%Y-%m-%d') if op.publish_date else '-' }}
+            {% if op.budget_amount %} · ¥{{ "%.0f"|format(op.budget_amount) }}万{% endif %}
+          </span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {# Risk Assessment #}
+    <div class="sidebar-card">
+      <h4 class="sidebar-card-title">项目风险</h4>
+      {% if risk_items %}
+      <ul class="risk-list">
+        {% for r in risk_items %}
+        <li class="risk-item">
+          <span class="risk-icon">!</span>
+          <span>{{ r }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="risk-clean">
+        <span class="risk-ok">&#10003;</span> 未发现明显风险项
+      </div>
+      {% endif %}
+    </div>
+
+    {# Region Heat #}
+    {% if notice.region and region_count %}
+    <div class="sidebar-card">
+      <h4 class="sidebar-card-title">地区热度</h4>
+      <div class="region-heat">
+        <div class="rh-main">
+          <span class="rh-name">{{ notice.region }}</span>
+          <span class="rh-count">{{ region_count }} 条招标记录</span>
+        </div>
+        {% if region_rank %}
+        <div class="rh-rank">
+          全国排名第 <strong>{{ region_rank }}</strong> 位
+        </div>
+        {% endif %}
+        <div class="rh-bar-bg">
+          <div class="rh-bar-fill" style="width:{{ region_bar_pct }}%"></div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+  </aside>
+</div>
+
+{# ━━━━━━ Toast ━━━━━━ #}
+<div id="toast" class="toast"></div>
+
+<script>
+function toggleStarDetail(id, btn) {
+  const isStarred = btn.classList.contains('starred');
+  const url = isStarred ? '/unstar/' + id : '/star/' + id;
+  fetch(url, { method: 'POST' }).then(r => r.json()).then(data => {
+    if (data.starred) {
+      btn.classList.add('starred');
+      btn.querySelector('.star-label').textContent = '已收藏';
+      btn.title = '取消收藏';
+    } else {
+      btn.classList.remove('starred');
+      btn.querySelector('.star-label').textContent = '收藏';
+      btn.title = '收藏';
+    }
+  });
+}
+
+function copyLink(url) {
+  navigator.clipboard.writeText(url).then(() => {
+    const toast = document.getElementById('toast');
+    toast.textContent = '链接已复制';
+    toast.className = 'toast show';
+    setTimeout(() => toast.className = 'toast', 1800);
+  });
+}
+</script>
+{% endblock %}

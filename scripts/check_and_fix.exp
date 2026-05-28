@@ -1,0 +1,55 @@
+#!/usr/bin/expect
+set timeout 20
+spawn ssh -o StrictHostKeyChecking=no root@118.89.16.38
+expect "password:"
+send "qjs020108..\r"
+expect "# "
+
+# Check if gunicorn is running
+send "ps aux | grep gunicorn | grep -v grep\r"
+expect "# "
+send "echo '===GUNICORN_STATUS==='\r"
+expect "# "
+
+# Check CSS file size (old vs new)
+send "wc -l /opt/bidding-aggregator/app/web/static/css/dashboard.css\r"
+expect "# "
+send "echo '===CSS_SIZE==='\r"
+expect "# "
+
+# Check first few lines of CSS for version indicator
+send "head -30 /opt/bidding-aggregator/app/web/static/css/dashboard.css\r"
+expect "# "
+send "echo '===CSS_HEAD==='\r"
+expect "# "
+
+# Start gunicorn if not running
+send "systemctl start bidding-web.service 2>/dev/null; sleep 2; ps aux | grep gunicorn | grep -v grep | head -3\r"
+expect "# "
+send "echo '===GUNICORN_STARTED==='\r"
+expect "# "
+
+# Update login.html to use the cache-busted CSS URL
+send "sed -i 's|href=\"{{ url_for(.*static.*filename=.*css.*dashboard.*css.*) }}\"|href=\"/static/css/dashboard.css?v=2.0\"|g' /opt/bidding-aggregator/app/web/templates/login.html\r"
+expect "# "
+send "echo '===SED_DONE==='\r"
+expect "# "
+
+# Verify login.html was updated
+send "grep 'dashboard.css' /opt/bidding-aggregator/app/web/templates/login.html\r"
+expect "# "
+send "echo '===LOGIN_CHECK==='\r"
+expect "# "
+
+# Restart gunicorn
+send "systemctl restart bidding-web.service; sleep 2\r"
+expect "# "
+
+# Test login page
+send "curl -s http://127.0.0.1:5000/login | head -10\r"
+expect "# "
+send "echo '===FINAL_CURL==='\r"
+expect "# "
+
+send "exit\r"
+expect eof

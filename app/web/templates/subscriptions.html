@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}订阅管理 — IT招投标情报平台{% endblock %}
+
+{% block content %}
+<div class="subs-page">
+  <div class="subs-card">
+    <h2>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+      关键词订阅
+    </h2>
+    <p class="subs-desc">设置关注关键词，当新项目匹配时将在仪表盘高亮显示，并随日报邮件推送匹配结果。</p>
+
+    <form method="post" class="subs-form">
+      <label for="keywords">订阅关键词（逗号分隔）</label>
+      <input type="text" id="keywords" name="keywords"
+             value="{{ subs.keywords|join(', ') }}"
+             placeholder="例如：服务器, 防火墙, AI平台, 数据中心">
+      <label for="email">通知邮箱</label>
+      <input type="email" id="email" name="email"
+             value="{{ subs.email }}"
+             placeholder="your@email.com">
+      <div class="subs-actions">
+        <button type="submit" class="btn">保存订阅</button>
+        <a href="{{ url_for('web.index') }}" class="btn btn-outline">返回仪表盘</a>
+      </div>
+    </form>
+
+    {% if subs.keywords %}
+    <div class="subs-current">
+      <h4>当前订阅关键词</h4>
+      <div class="sidebar-tags">
+        {% for kw in subs.keywords %}
+        <a href="{{ url_for('web.search', q=kw) }}" class="s-tag s-tag-t2">{{ kw }}</a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

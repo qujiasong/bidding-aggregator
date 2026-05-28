@@ -1,0 +1,22 @@
+#!/usr/bin/expect
+set timeout 20
+spawn ssh -o StrictHostKeyChecking=no root@118.89.16.38
+expect "password:"
+send "qjs020108..\r"
+expect "# "
+send "cat /opt/bidding-aggregator/app/web/__init__.py\r"
+expect "# "
+send "echo '===SEP1==='\r"
+expect "# "
+send "cat /opt/bidding-aggregator/app/web/templates/base.html\r"
+expect "# "
+send "echo '===SEP2==='\r"
+expect "# "
+send "grep -rn 'TEMPLATES\|jinja_env\|auto_reload\|bytecode' /opt/bidding-aggregator/app/ 2>/dev/null\r"
+expect "# "
+send "echo '===SEP3==='\r"
+expect "# "
+send "curl -s http://127.0.0.1:5000/ | grep -o 'dashboard.css[^\"]*'\r"
+expect "# "
+send "exit\r"
+expect eof

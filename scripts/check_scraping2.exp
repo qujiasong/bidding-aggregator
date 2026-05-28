@@ -1,0 +1,47 @@
+#!/usr/bin/expect
+set timeout 30
+spawn ssh -o StrictHostKeyChecking=no root@118.89.16.38
+expect "password:"
+send "qjs020108..\r"
+expect "# "
+
+# Check root's crontab too
+send "crontab -l 2>/dev/null || echo 'no root crontab'\r"
+expect "# "
+send "echo '===ROOT_CRON==='\r"
+expect "# "
+
+# Check cron.d and systemd timers
+send "ls /etc/cron.d/ 2>/dev/null; ls /etc/cron.daily/ 2>/dev/null | grep -i bid\r"
+expect "# "
+send "echo '===CRON_DIRS==='\r"
+expect "# "
+
+# Check last scrape log
+send "tail -50 /opt/bidding-aggregator/logs/scrape.log 2>/dev/null || tail -50 /opt/bidding-aggregator/logs/*.log 2>/dev/null || echo 'NO LOGS'\r"
+expect "# "
+send "echo '===SCRAPE_LOG==='\r"
+expect "# "
+
+# Check database directly via sqlite3
+send "sqlite3 /opt/bidding-aggregator/data/bidding.db 'SELECT COUNT(*) FROM bidding_notices; SELECT COUNT(*) FROM bidding_notices WHERE date(publish_date) = date(\"now\"); SELECT title, publish_date FROM bidding_notices ORDER BY publish_date DESC LIMIT 3;' 2>/dev/null || echo 'DB_FAILED'\r"
+expect "# "
+send "echo '===DB_DATA==='\r"
+expect "# "
+
+# Check the daily_run script
+send "cat /opt/bidding-aggregator/scripts/daily_run.sh 2>/dev/null\r"
+expect "# "
+send "echo '===DAILY_RUN==='\r"
+expect "# "
+
+# Try to run a quick scrape test
+send "cd /opt/bidding-aggregator && /opt/bidding-aggregator/venv/bin/python3 scripts/daily_run.sh 2>&1 | head -30 &\r"
+expect "# "
+send "sleep 5\r"
+expect "# "
+send "echo '===RUN_TEST==='\r"
+expect "# "
+
+send "exit\r"
+expect eof

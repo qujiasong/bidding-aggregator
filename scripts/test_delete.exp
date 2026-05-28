@@ -1,0 +1,47 @@
+#!/usr/bin/expect
+set timeout 20
+spawn ssh -o StrictHostKeyChecking=no root@118.89.16.38
+expect "password:"
+send "qjs020108..\r"
+expect "# "
+
+# First, let's see what the current curl output is
+send "curl -s http://127.0.0.1:5000/login | head -10\r"
+expect "# "
+send "echo '===BEFORE==='\r"
+expect "# "
+
+# Now add a unique marker to base.html
+send "echo '<!-- MARKER_TEST_12345 -->' >> /opt/bidding-aggregator/app/web/templates/base.html\r"
+expect "# "
+
+# Verify it was appended
+send "tail -3 /opt/bidding-aggregator/app/web/templates/base.html\r"
+expect "# "
+send "echo '===FILE_TAIL==='\r"
+expect "# "
+
+# Restart gunicorn
+send "systemctl restart bidding-web.service\r"
+expect "# "
+send "sleep 2\r"
+expect "# "
+
+# Check if marker appears in output
+send "curl -s http://127.0.0.1:5000/login | grep MARKER\r"
+expect "# "
+send "echo '===MARKER_CHECK==='\r"
+expect "# "
+
+# Check full output
+send "curl -s http://127.0.0.1:5000/login | head -12\r"
+expect "# "
+send "echo '===AFTER==='\r"
+expect "# "
+
+# Clean up - remove marker
+send "sed -i '/MARKER_TEST_12345/d' /opt/bidding-aggregator/app/web/templates/base.html\r"
+expect "# "
+
+send "exit\r"
+expect eof

@@ -1,0 +1,22 @@
+#!/usr/bin/expect
+set timeout 20
+spawn ssh -o StrictHostKeyChecking=no root@118.89.16.38
+expect "password:"
+send "qjs020108..\r"
+expect "# "
+send "cd /opt/bidding-aggregator && /opt/bidding-aggregator/venv/bin/python3 -c \"
+from app import create_app
+app = create_app()
+print('app.template_folder:', app.template_folder)
+print('app.root_path:', app.root_path)
+print('jinja_loader:', app.jinja_loader)
+print()
+bp = app.blueprints.get('web')
+if bp:
+    print('bp.template_folder:', bp.template_folder)
+    print('bp.jinja_loader:', bp.jinja_loader)
+    print('bp.has_static_folder:', bp.has_static_folder)
+\"\r"
+expect "# "
+send "exit\r"
+expect eof

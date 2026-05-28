@@ -1,0 +1,22 @@
+#!/usr/bin/expect
+set timeout 20
+spawn ssh -o StrictHostKeyChecking=no root@118.89.16.38
+expect "password:"
+send "qjs020108..\r"
+expect "# "
+send "find /opt/bidding-aggregator -name 'base.html' 2>/dev/null\r"
+expect "# "
+send "echo '===1==='\r"
+expect "# "
+send "find /opt/bidding-aggregator -name '__pycache__' -type d 2>/dev/null | head -20\r"
+expect "# "
+send "echo '===2==='\r"
+expect "# "
+send "/opt/bidding-aggregator/venv/bin/python3 -c \"import jinja2; print(jinja2.__file__)\"\r"
+expect "# "
+send "echo '===3==='\r"
+expect "# "
+send "/opt/bidding-aggregator/venv/bin/python3 -c \"from app import create_app; app = create_app(); print('template_folder:', app.template_folder); print('root_path:', app.root_path); print('jinja_loader:', app.jinja_loader); bp = app.blueprints.get('web'); print('bp_template:', bp.template_folder if bp else None)\"\r"
+expect "# "
+send "exit\r"
+expect eof

@@ -1,0 +1,64 @@
+#!/usr/bin/expect
+set timeout 30
+spawn ssh -o StrictHostKeyChecking=no root@118.89.16.38
+expect "password:"
+send "qjs020108..\r"
+expect "# "
+
+# Check what's listening on port 5000
+send "ss -tlnp | grep 5000\r"
+expect "# "
+send "echo '===PORT5000==='\r"
+expect "# "
+
+# Check for iptables rules redirecting port 5000
+send "iptables -t nat -L -n 2>/dev/null | grep 5000 || echo 'no nat rules for 5000'\r"
+expect "# "
+send "echo '===IPTABLES==='\r"
+expect "# "
+
+# Stop gunicorn
+send "systemctl stop bidding-web.service; sleep 2; ss -tlnp | grep 5000 || echo 'port 5000 free'\r"
+expect "# "
+send "echo '===PORT_FREE==='\r"
+expect "# "
+
+# Start Flask dev server on port 5000 directly
+send "cd /opt/bidding-aggregator && sudo -u bidding /opt/bidding-aggregator/venv/bin/python3 -c \"
+from app import create_app
+app = create_app()
+app.run(host='127.0.0.1', port=5000)
+\" &\r"
+expect "# "
+send "sleep 3\r"
+expect "# "
+send "ss -tlnp | grep 5000\r"
+expect "# "
+send "echo '===DEV_SERVER==='\r"
+expect "# "
+
+# Test with Flask dev server
+send "curl -s http://127.0.0.1:5000/login | head -10\r"
+expect "# "
+send "echo '===DEV_TEST==='\r"
+expect "# "
+
+# Kill dev server
+send "pkill -f 'python3 -c'; sleep 1\r"
+expect "# "
+
+# Test something different: load template directly from Jinja2 bypassing Flask's render_template
+send "cd /opt/bidding-aggregator && /opt/bidding-aggregator/venv/bin/python3 << 'PYEOF'
+from jinja2 import Environment, FileSystemLoader
+loader = FileSystemLoader('/opt/bidding-aggregator/app/web/templates')
+env = Environment(loader=loader)
+template = env.get_template('base.html')
+# Just render it raw without url_for
+print('===JINJA2_DIRECT===')
+print(template.module.__dict__.keys() if hasattr(template, 'module') else 'no module')
+PYEOF\r"
+expect "# "
+send "echo '===DONE==='\r"
+expect "# "
+send "exit\r"
+expect eof

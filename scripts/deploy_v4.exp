@@ -1,0 +1,51 @@
+#!/usr/bin/expect
+set timeout 30
+set proj "/Users/qujiasong/bidding-aggregator"
+
+# Upload 4 files
+foreach {local remote} [list \
+  "$proj/app/web/templates/login.html" "/opt/bidding-aggregator/app/web/templates/login.html" \
+  "$proj/app/web/templates/base.html" "/opt/bidding-aggregator/app/web/templates/base.html" \
+  "$proj/app/web/static/css/dashboard.css" "/opt/bidding-aggregator/app/web/static/css/dashboard.css" \
+  "$proj/app/web/routes.py" "/opt/bidding-aggregator/app/web/routes.py" \
+] {
+  spawn scp -o StrictHostKeyChecking=no $local root@118.89.16.38:$remote
+  expect "password:"
+  send "qjs020108..\r"
+  expect eof
+}
+
+# SSH to finish
+spawn ssh -o StrictHostKeyChecking=no root@118.89.16.38
+expect "password:"
+send "qjs020108..\r"
+expect "# "
+
+# Set ownership
+send "chown -R bidding:bidding /opt/bidding-aggregator/app/web/templates/ /opt/bidding-aggregator/app/web/static/css/ /opt/bidding-aggregator/app/web/routes.py\r"
+expect "# "
+
+# Clear pycache
+send "find /opt/bidding-aggregator/app -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null; echo 'cache cleared'\r"
+expect "# "
+
+# Restart
+send "systemctl restart bidding-web.service; sleep 3\r"
+expect "# "
+
+# Verify service
+send "systemctl status bidding-web.service --no-pager | head -3\r"
+expect "# "
+
+# Test login output
+send "curl -s http://127.0.0.1:5000/login | grep -o 'dashboard.css[^.]*\.css'\r"
+expect "# "
+
+# Test hero stat values
+send "curl -s http://127.0.0.1:5000/login | grep -o 'hs-val[^<]*'\r"
+expect "# "
+send "echo '===DONE==='\r"
+expect "# "
+
+send "exit\r"
+expect eof

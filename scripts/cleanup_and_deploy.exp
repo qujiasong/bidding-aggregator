@@ -1,0 +1,33 @@
+#!/usr/bin/expect
+set timeout 30
+spawn ssh -o StrictHostKeyChecking=no root@118.89.16.38
+expect "password:"
+send "qjs020108..\r"
+expect "# "
+
+# Clean up MARKER from base.html
+send "grep MARKER /opt/bidding-aggregator/app/web/templates/base.html && sed -i '/MARKER_TEST_12345/d' /opt/bidding-aggregator/app/web/templates/base.html || echo 'no marker found'\r"
+expect "# "
+send "echo '===CLEANUP==='\r"
+expect "# "
+
+# Verify the CSS file is current (check if feed-card styles exist)
+send "grep -c 'feed-card' /opt/bidding-aggregator/app/web/static/css/dashboard.css\r"
+expect "# "
+send "echo '===FEED_CARD_COUNT==='\r"
+expect "# "
+
+# Restart to pick up cleaned base.html
+send "systemctl restart bidding-web.service; sleep 2\r"
+expect "# "
+
+# Quick test - check a page that extends base.html (will redirect to login due to auth)
+send "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:5000/\r"
+expect "# "
+send "echo ''\r"
+expect "# "
+send "echo '===HTTP_CODE==='\r"
+expect "# "
+
+send "exit\r"
+expect eof

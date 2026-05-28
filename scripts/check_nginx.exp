@@ -1,0 +1,29 @@
+#!/usr/bin/expect
+set timeout 20
+spawn ssh -o StrictHostKeyChecking=no root@118.89.16.38
+expect "password:"
+send "qjs020108..\r"
+expect "# "
+
+# Check nginx config
+send "grep -A 20 'location /static' /etc/nginx/sites-enabled/* 2>/dev/null || grep -A 20 'location /static' /etc/nginx/nginx.conf 2>/dev/null || echo 'no static location found'\r"
+expect "# "
+send "echo '===NGINX_STATIC==='\r"
+expect "# "
+
+# Check CSS file via nginx (port 80)
+send "curl -s -o /dev/null -w '%{http_code} %{size_download} bytes' http://127.0.0.1/static/css/dashboard.css?v=2.0\r"
+expect "# "
+send "echo ''\r"
+expect "# "
+send "echo '===NGINX_CSS==='\r"
+expect "# "
+
+# Compare local CSS size with what gets served
+send "curl -s http://127.0.0.1/static/css/dashboard.css?v=2.0 | head -5\r"
+expect "# "
+send "echo '===CSS_VIA_NGINX==='\r"
+expect "# "
+
+send "exit\r"
+expect eof

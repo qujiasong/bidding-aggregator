@@ -1,0 +1,66 @@
+#!/usr/bin/expect
+set timeout 60
+set project "/Users/qujiasong/bidding-aggregator"
+
+# Upload files via SCP directly to target paths
+spawn scp -o StrictHostKeyChecking=no \
+  "$project/app/web/templates/login.html" \
+  root@118.89.16.38:/opt/bidding-aggregator/app/web/templates/login.html
+expect "password:"
+send "qjs020108..\r"
+expect eof
+
+spawn scp -o StrictHostKeyChecking=no \
+  "$project/app/web/templates/base.html" \
+  root@118.89.16.38:/opt/bidding-aggregator/app/web/templates/base.html
+expect "password:"
+send "qjs020108..\r"
+expect eof
+
+spawn scp -o StrictHostKeyChecking=no \
+  "$project/app/web/static/css/dashboard.css" \
+  root@118.89.16.38:/opt/bidding-aggregator/app/web/static/css/dashboard.css
+expect "password:"
+send "qjs020108..\r"
+expect eof
+
+# Now SSH to fix permissions and restart
+spawn ssh -o StrictHostKeyChecking=no root@118.89.16.38
+expect "password:"
+send "qjs020108..\r"
+expect "# "
+
+# Set correct ownership
+send "chown bidding:bidding /opt/bidding-aggregator/app/web/templates/login.html /opt/bidding-aggregator/app/web/templates/base.html /opt/bidding-aggregator/app/web/static/css/dashboard.css\r"
+expect "# "
+
+# Clear all pycache
+send "find /opt/bidding-aggregator/app -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null; echo 'pycache cleared'\r"
+expect "# "
+
+# Restart gunicorn
+send "systemctl restart bidding-web.service; sleep 3\r"
+expect "# "
+
+# Verify service
+send "systemctl status bidding-web.service --no-pager | head -3\r"
+expect "# "
+send "echo '===SVC==='\r"
+expect "# "
+
+# Test login page
+send "curl -s http://127.0.0.1:5000/login | grep -o 'dashboard.css[^\"]*'\r"
+expect "# "
+send "echo '===CSS_LINK==='\r"
+expect "# "
+
+# Fix cron for bidding user
+send "echo '0 8 * * * /opt/bidding-aggregator/scripts/daily_run.sh >> /opt/bidding-aggregator/logs/cron.log 2>&1' | crontab -u bidding -\r"
+expect "# "
+send "echo '===CRON_SET==='\r"
+expect "# "
+send "crontab -u bidding -l\r"
+expect "# "
+
+send "exit\r"
+expect eof

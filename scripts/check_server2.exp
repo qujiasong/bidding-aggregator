@@ -1,0 +1,14 @@
+#!/usr/bin/expect
+set timeout 20
+spawn ssh -o StrictHostKeyChecking=no root@118.89.16.38
+expect "password:"
+send "qjs020108..\r"
+expect "# "
+send "head -20 /opt/bidding-aggregator/app/web/routes.py\r"
+expect "# "
+send "echo '===SEP1==='\r"
+expect "# "
+send "curl -s http://127.0.0.1:5000/login\r"
+expect "# "
+send "exit\r"
+expect eof

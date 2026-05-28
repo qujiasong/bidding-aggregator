@@ -1,0 +1,56 @@
+#!/usr/bin/expect
+set timeout 30
+spawn ssh -o StrictHostKeyChecking=no root@118.89.16.38
+expect "password:"
+send "qjs020108..\r"
+expect "# "
+
+# Find ALL base.html files on the system
+send "find / -name 'base.html' 2>/dev/null\r"
+expect "# "
+send "echo '===ALL_BASE==='\r"
+expect "# "
+
+# Check if the template file has multiple hard links
+send "ls -li /opt/bidding-aggregator/app/web/templates/base.html\r"
+expect "# "
+send "echo '===INODE==='\r"
+expect "# "
+
+# Check if there are templates anywhere in venv
+send "find /opt/bidding-aggregator/venv -name '*.html' 2>/dev/null | head -20\r"
+expect "# "
+send "echo '===VENV_HTML==='\r"
+expect "# "
+
+# Check for any Flask template directories
+send "find /opt/bidding-aggregator/venv -name 'templates' -type d 2>/dev/null\r"
+expect "# "
+send "echo '===VENV_TEMPLATES==='\r"
+expect "# "
+
+# Check the actual Python path used by gunicorn
+send "cat /etc/bidding-aggregator/env 2>/dev/null\r"
+expect "# "
+send "echo '===ENV_FILE==='\r"
+expect "# "
+
+# Check gunicorn process cmdline (full)
+send "cat /proc/\$(pgrep -f 'gunicorn.*master' | head -1)/cmdline 2>/dev/null | tr '\\0' ' '\r"
+expect "# "
+send "echo '===CMDLINE==='\r"
+expect "# "
+
+# Also check the actual python sys.path
+send "cd /opt/bidding-aggregator && /opt/bidding-aggregator/venv/bin/python3 -c \"
+import sys
+print('sys.path:')
+for p in sys.path:
+    print(' ', p)
+\"\r"
+expect "# "
+send "echo '===SYS_PATH==='\r"
+expect "# "
+
+send "exit\r"
+expect eof

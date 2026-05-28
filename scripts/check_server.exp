@@ -1,0 +1,26 @@
+#!/usr/bin/expect
+set timeout 20
+spawn ssh -o StrictHostKeyChecking=no root@118.89.16.38
+expect "password:"
+send "qjs020108..\r"
+expect "# "
+send "ls -la /opt/bidding-aggregator/app/templates/ 2>/dev/null\r"
+expect "# "
+send "echo '===SEP1==='\r"
+expect "# "
+send "ls -la /opt/bidding-aggregator/app/web/templates/ 2>/dev/null\r"
+expect "# "
+send "echo '===SEP2==='\r"
+expect "# "
+send "grep -n 'template_folder\|Blueprint' /opt/bidding-aggregator/app/web/routes.py | head -10\r"
+expect "# "
+send "echo '===SEP3==='\r"
+expect "# "
+send "ps aux | grep -E 'gunicorn|python' | grep -v grep\r"
+expect "# "
+send "echo '===SEP4==='\r"
+expect "# "
+send "curl -s http://127.0.0.1:5000/ | head -20\r"
+expect "# "
+send "exit\r"
+expect eof

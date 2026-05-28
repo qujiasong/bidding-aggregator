@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 — IT招投标情报平台</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css?v=7.0">
+</head>
+<body class="login-page">
+
+{# ── Animated background canvas ── #}
+<div class="bg-scene" id="bgScene">
+    <div class="bg-shape" data-depth="0.6" style="width:420px;height:420px;top:-8%;left:-5%;background:radial-gradient(circle,rgba(79,70,229,0.18) 0%,transparent 70%)"></div>
+    <div class="bg-shape" data-depth="0.9" style="width:340px;height:340px;top:55%;right:-8%;background:radial-gradient(circle,rgba(99,102,241,0.15) 0%,transparent 70%)"></div>
+    <div class="bg-shape" data-depth="0.5" style="width:260px;height:260px;bottom:-10%;left:20%;background:radial-gradient(circle,rgba(129,140,248,0.14) 0%,transparent 70%)"></div>
+    <div class="bg-shape" data-depth="1.1" style="width:280px;height:280px;top:30%;left:55%;background:radial-gradient(circle,rgba(79,70,229,0.12) 0%,transparent 70%)"></div>
+    <div class="bg-shape" data-depth="0.7" style="width:180px;height:180px;top:10%;right:20%;background:radial-gradient(circle,rgba(99,102,241,0.13) 0%,transparent 70%)"></div>
+    <div class="bg-shape" data-depth="0.4" style="width:200px;height:200px;bottom:20%;left:5%;background:radial-gradient(circle,rgba(139,92,246,0.10) 0%,transparent 70%)"></div>
+    <div class="bg-shape" data-depth="0.8" style="width:140px;height:140px;top:45%;left:-3%;background:radial-gradient(circle,rgba(79,70,229,0.11) 0%,transparent 70%)"></div>
+    <div class="bg-shape" data-depth="0.55" style="width:160px;height:160px;bottom:35%;right:15%;background:radial-gradient(circle,rgba(99,102,241,0.09) 0%,transparent 70%)"></div>
+    <svg class="bg-dots" viewBox="0 0 800 600" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <pattern id="dotGrid" x="0" y="0" width="48" height="48" patternUnits="userSpaceOnUse">
+            <circle cx="24" cy="24" r="0.8" fill="#4f46e5" opacity="0.09"/>
+        </pattern>
+        <rect width="800" height="600" fill="url(#dotGrid)"/>
+    </svg>
+</div>
+
+{# ── Centered login card ── #}
+<div class="login-center">
+    <div class="lc-card">
+        {# Brand #}
+        <div class="lc-brand">
+            <div class="lc-icon">
+                <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+                    <rect width="36" height="36" rx="9" fill="url(#lcGrad)"/>
+                    <defs><linearGradient id="lcGrad" x1="0" y1="0" x2="36" y2="36"><stop stop-color="#4f46e5"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>
+                    <path d="M9 23V13l4.5 4.5 3.5-3.5 5.5 5.5 4.5-4.5v8H9z" fill="#fff" opacity="0.9"/>
+                    <circle cx="24" cy="11" r="1.8" fill="#fff"/>
+                </svg>
+            </div>
+            <h1>IT招投标情报平台</h1>
+            <p>AI 驱动的实时招标数据聚合引擎</p>
+        </div>
+
+        {# Error #}
+        {% if error %}
+        <div class="lc-error">{{ error }}</div>
+        {% endif %}
+
+        {# Form #}
+        <form method="post" class="lc-form">
+            <div class="lc-field">
+                <input type="text" id="username" name="username" placeholder="请输入用户名" required autofocus>
+                <label for="username">用户名</label>
+            </div>
+            <div class="lc-field">
+                <input type="password" id="password" name="password" placeholder="请输入密码" required>
+                <label for="password">密码</label>
+            </div>
+            <button type="submit" class="lc-btn">
+                <span>登 录</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </button>
+        </form>
+
+        {# Stats #}
+        <div class="lc-stats">
+            <div class="lcs-item">
+                <span class="lcs-val">{{ total_count or 0 }}</span>
+                <span class="lcs-lbl">累计项目</span>
+            </div>
+            <div class="lcs-div"></div>
+            <div class="lcs-item lcs-highlight">
+                <span class="lcs-val">{{ today_new or 0 }}</span>
+                <span class="lcs-lbl">今日新增</span>
+            </div>
+            <div class="lcs-div"></div>
+            <div class="lcs-item">
+                <span class="lcs-val">{{ sub_keywords|length if sub_keywords else 0 }}</span>
+                <span class="lcs-lbl">订阅关键词</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    var scene = document.getElementById('bgScene');
+    var shapes = scene.querySelectorAll('.bg-shape');
+    var card = document.querySelector('.lc-card');
+    var dots = scene.querySelector('.bg-dots');
+
+    var mouseX = 0, mouseY = 0;
+    var targetMX = 0, targetMY = 0;
+    var cx = window.innerWidth / 2;
+    var cy = window.innerHeight / 2;
+    var startTime = Date.now();
+
+    // Shape float animation configs
+    var configs = [
+        { ampX: 45, ampY: 30, period: 18, phase: 0 },
+        { ampX: 35, ampY: 40, period: 22, phase: 1.2 },
+        { ampX: 50, ampY: 25, period: 20, phase: 2.5 },
+        { ampX: 30, ampY: 45, period: 16, phase: 0.8 },
+        { ampX: 40, ampY: 35, period: 14, phase: 3.1 },
+        { ampX: 55, ampY: 20, period: 24, phase: 1.7 },
+        { ampX: 25, ampY: 50, period: 17, phase: 4.2 },
+        { ampX: 38, ampY: 32, period: 19, phase: 2.0 }
+    ];
+
+    function onMouseMove(e) {
+        targetMX = (e.clientX - cx) / cx;  // -1 to 1
+        targetMY = (e.clientY - cy) / cy;  // -1 to 1
+    }
+
+    function onResize() {
+        cx = window.innerWidth / 2;
+        cy = window.innerHeight / 2;
+    }
+
+    function animate() {
+        var elapsed = (Date.now() - startTime) / 1000;
+
+        // Smooth mouse tracking
+        mouseX += (targetMX - mouseX) * 0.05;
+        mouseY += (targetMY - mouseY) * 0.05;
+
+        // Move each shape
+        shapes.forEach(function(shape, i) {
+            var cfg = configs[i];
+            var depth = parseFloat(shape.getAttribute('data-depth')) || 0.6;
+
+            // Float animation
+            var fx = Math.sin(elapsed / cfg.period * Math.PI * 2 + cfg.phase) * cfg.ampX;
+            var fy = Math.cos(elapsed / cfg.period * Math.PI * 2 + cfg.phase + 0.7) * cfg.ampY;
+
+            // Mouse parallax (deeper = more movement)
+            var px = mouseX * 50 * depth;
+            var py = mouseY * 50 * depth;
+
+            shape.style.transform = 'translate(' + (fx + px) + 'px, ' + (fy + py) + 'px)';
+        });
+
+        // Subtle dot grid shift
+        if (dots) {
+            dots.style.transform = 'translate(' + (mouseX * 8) + 'px, ' + (mouseY * 8) + 'px)';
+        }
+
+        // Subtle card shift (opposite direction, less movement)
+        if (card) {
+            card.style.transform = 'translate(' + (-mouseX * 4) + 'px, ' + (-mouseY * 4) + 'px)';
+        }
+
+        requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('mousemove', onMouseMove, { passive: true });
+    window.addEventListener('resize', onResize);
+    requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

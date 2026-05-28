@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}项目搜索 — IT招投标情报平台{% endblock %}
+
+{% block content %}
+
+{# ━━━━━━ Top Bar: Quick Filters + Sort ━━━━━━ #}
+<div class="top-bar">
+  <div class="quick-filters">
+    <span class="qf-label">热点:</span>
+    {% for kw, cnt in top_keywords[:8] %}
+    <a href="{{ url_for('web.search', q=kw) }}" class="qf-pill {% if q == kw %}active{% endif %}">{{ kw }}</a>
+    {% endfor %}
+  </div>
+  <div class="sort-group">
+    <span class="sort-label">排序:</span>
+    <a href="{{ url_for('web.search', q=q, source=source, category=category, region=region, date_from=date_from, date_to=date_to, sort='date') }}" class="sort-opt {% if sort == 'date' %}active{% endif %}">最新</a>
+    <a href="{{ url_for('web.search', q=q, source=source, category=category, region=region, date_from=date_from, date_to=date_to, sort='score') }}" class="sort-opt {% if sort == 'score' %}active{% endif %}">价值</a>
+    <a href="{{ url_for('web.search', q=q, source=source, category=category, region=region, date_from=date_from, date_to=date_to, sort='title') }}" class="sort-opt {% if sort == 'title' %}active{% endif %}">标题</a>
+  </div>
+</div>
+
+{# ━━━━━━ Main Layout ━━━━━━ #}
+<div class="layout-sidebar">
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <h3>分类</h3>
+      <a href="{{ url_for('web.search', source=source, region=region, date_from=date_from, date_to=date_to, sort=sort) }}" {% if not category %}class="active"{% endif %}>全部<span class="sc">{{ total }}</span></a>
+      {% for cat, cnt in category_stats.items() %}
+      <a href="{{ url_for('web.search', category=cat, source=source, region=region, date_from=date_from, date_to=date_to, sort=sort) }}" {% if category == cat %}class="active"{% endif %}>{{ cat }}<span class="sc">{{ cnt }}</span></a>
+      {% endfor %}
+    </div>
+    <div class="sidebar-section">
+      <h3>地区 TOP</h3>
+      {% for r, cnt in region_stats.items() %}
+      <a href="{{ url_for('web.search', region=r, q=q, source=source, category=category, date_from=date_from, date_to=date_to, sort=sort) }}" {% if region == r %}class="active"{% endif %}>{{ r }}<span class="sc">{{ cnt }}</span></a>
+      {% endfor %}
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="result-bar">
+      <span class="result-count"><strong>{{ total }}</strong> 条结果</span>
+      <span class="result-info">
+        {% if q %}关键词"{{ q }}" · {% endif %}
+        {% if category %}{{ category }} · {% endif %}
+        {% if region %}{{ region }} · {% endif %}
+        第 {{ page }}/{{ total_pages }} 页
+      </span>
+      <a href="{{ url_for('web.export_csv', q=q, source=source, category=category) }}" class="btn-export">导出CSV</a>
+    </div>
+
+    {% if notices %}
+    <div class="proj-list">
+      {% for n in notices %}
+      <div class="proj-row" data-id="{{ n.id }}">
+        {# Score indicator #}
+        <div class="proj-score score-{{ 'high' if n._score >= 6 else ('mid' if n._score >= 3 else 'low') }}">
+          <span class="score-dot"></span>
+        </div>
+
+        {# Main content #}
+        <div class="proj-body">
+          <div class="proj-title-row">
+            <a href="{{ url_for('web.detail', notice_id=n.id) }}" class="proj-title">{{ n.title }}</a>
+          </div>
+          <div class="proj-meta">
+            {% if n.region %}<span class="meta-item"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>{{ n.region }}</span>{% endif %}
+            <span class="meta-item">
+              {% if n.category == '互联网设备' %}
+              <span class="badge badge-device">设备</span>
+              {% elif n.category == '互联网服务' %}
+              <span class="badge badge-service">服务</span>
+              {% endif %}
+            </span>
+            {% if n.procurement_type %}<span class="meta-item">{{ n.procurement_type }}</span>{% endif %}
+            <span class="meta-item">{{ n.publish_date.strftime('%Y-%m-%d') if n.publish_date else '-' }}</span>
+          </div>
+          <div class="proj-tags">
+            {% for kw in n.get_keywords()[:6] %}
+            <a href="{{ url_for('web.search', q=kw) }}" class="kw-pill">{{ kw }}</a>
+            {% endfor %}
+            {% if n._score_label %}
+            <span class="score-badge score-{{ 'high' if n._score >= 6 else ('mid' if n._score >= 3 else 'low') }}">{{ n._score_label }} · {{ n._score }}分</span>
+            {% endif %}
+          </div>
+        </div>
+
+        {# Actions #}
+        <div class="proj-actions">
+          <button class="act-btn star-act-btn {% if n.id in starred_ids %}starred{% endif %}" onclick="toggleStarSearch(event, {{ n.id }}, this)" title="{% if n.id in starred_ids %}取消收藏{% else %}收藏{% endif %}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+          </button>
+          <button class="act-btn" onclick="togglePreview(this, {{ n.id }})" title="快速预览">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+          </button>
+          <button class="act-btn" onclick="copyLink('{{ url_for('web.detail', notice_id=n.id, _external=True) }}')" title="复制链接">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+          </button>
+          {% if n.source_url and n.source_url != '#' %}
+          <a href="{{ n.source_url }}" target="_blank" rel="noopener" class="act-btn" title="查看原文">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+          </a>
+          {% endif %}
+        </div>
+
+        {# Expandable preview #}
+        <div class="proj-preview" id="preview-{{ n.id }}" style="display:none">
+          <div class="preview-inner">
+            <div class="preview-grid">
+              <div class="preview-cell">
+                <span class="preview-label">采购单位</span>
+                <span class="preview-value">{{ n.procurement_org or '-' }}</span>
+              </div>
+              <div class="preview-cell">
+                <span class="preview-label">行业分类</span>
+                <span class="preview-value">{{ n.procurement_type or '-' }}</span>
+              </div>
+              <div class="preview-cell">
+                <span class="preview-label">地区</span>
+                <span class="preview-value">{{ n.region or '-' }}</span>
+              </div>
+              <div class="preview-cell">
+                <span class="preview-label">来源</span>
+                <span class="preview-value">{{ n.source }}</span>
+              </div>
+            </div>
+            {% if n.description %}
+            <div class="preview-desc">{{ n.description[:300] }}{% if n.description|length > 300 %}...{% endif %}</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% else %}
+    <div class="empty-state">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="1.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      <p>没有找到匹配的项目</p>
+      <span>尝试调整筛选条件或搜索其他关键词</span>
+    </div>
+    {% endif %}
+
+    {# Pagination #}
+    {% if total_pages > 1 %}
+    <div class="pagination">
+      {% if page > 1 %}
+      <a href="{{ url_for('web.search', q=q, source=source, category=category, region=region, date_from=date_from, date_to=date_to, sort=sort, page=page-1) }}" class="pg-btn">上一页</a>
+      {% endif %}
+      {% for p in range(1, total_pages + 1) %}
+        {% if p == page %}
+        <span class="pg-btn active">{{ p }}</span>
+        {% elif p <= 2 or p > total_pages - 2 or (p >= page - 2 and p <= page + 2) %}
+        <a href="{{ url_for('web.search', q=q, source=source, category=category, region=region, date_from=date_from, date_to=date_to, sort=sort, page=p) }}" class="pg-btn">{{ p }}</a>
+        {% elif p == 3 or p == total_pages - 2 %}
+        <span class="pg-dots">&hellip;</span>
+        {% endif %}
+      {% endfor %}
+      {% if page < total_pages %}
+      <a href="{{ url_for('web.search', q=q, source=source, category=category, region=region, date_from=date_from, date_to=date_to, sort=sort, page=page+1) }}" class="pg-btn">下一页</a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </main>
+</div>
+
+{# ━━━━━━ Toast ━━━━━━ #}
+<div id="toast" class="toast"></div>
+
+<script>
+function toggleStarSearch(ev, id, btn) {
+  ev.preventDefault();
+  ev.stopPropagation();
+  const isStarred = btn.classList.contains('starred');
+  const url = isStarred ? '/unstar/' + id : '/star/' + id;
+  fetch(url, { method: 'POST' }).then(r => r.json()).then(data => {
+    if (data.starred) {
+      btn.classList.add('starred');
+      btn.title = '取消收藏';
+    } else {
+      btn.classList.remove('starred');
+      btn.title = '收藏';
+    }
+  });
+}
+
+function togglePreview(btn, id) {
+  const el = document.getElementById('preview-' + id);
+  const row = btn.closest('.proj-row');
+  if (el.style.display === 'none') {
+    document.querySelectorAll('.proj-preview').forEach(p => p.style.display = 'none');
+    document.querySelectorAll('.proj-row').forEach(r => r.classList.remove('expanded'));
+    el.style.display = 'block';
+    row.classList.add('expanded');
+  } else {
+    el.style.display = 'none';
+    row.classList.remove('expanded');
+  }
+}
+
+function copyLink(url) {
+  navigator.clipboard.writeText(url).then(() => {
+    const toast = document.getElementById('toast');
+    toast.textContent = '链接已复制';
+    toast.className = 'toast show';
+    setTimeout(() => toast.className = 'toast', 1800);
+  });
+}
+</script>
+{% endblock %}

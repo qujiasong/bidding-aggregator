@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}IT招投标情报平台{% endblock %}</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css?v=7.0">
+</head>
+<body>
+    <header class="navbar">
+        <h1><a href="{{ url_for('web.index') }}">IT招投标情报平台</a></h1>
+        <nav>
+            <a href="{{ url_for('web.index') }}" class="{% if request.endpoint == 'web.index' %}nav-active{% endif %}">仪表盘</a>
+            <a href="{{ url_for('web.search') }}" class="{% if request.endpoint in ('web.search', 'web.detail') %}nav-active{% endif %}">搜索</a>
+            <a href="{{ url_for('web.subscriptions') }}" class="{% if request.endpoint == 'web.subscriptions' %}nav-active{% endif %}">订阅</a>
+            <a href="{{ url_for('web.export_csv') }}" class="{% if request.endpoint == 'web.export_csv' %}nav-active{% endif %}">导出CSV</a>
+            <a href="{{ url_for('web.logout') }}">退出</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        {% block content %}{% endblock %}
+    </div>
+</body>
+</html>

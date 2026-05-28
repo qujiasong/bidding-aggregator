@@ -1,0 +1,53 @@
+#!/usr/bin/expect
+set timeout 30
+spawn ssh -o StrictHostKeyChecking=no root@118.89.16.38
+expect "password:"
+send "qjs020108..\r"
+expect "# "
+
+# Double-check if app/templates exists (maybe created by some process?)
+send "ls -la /opt/bidding-aggregator/app/templates/ 2>&1\r"
+expect "# "
+send "echo '===APP_TEMPLATES==='\r"
+expect "# "
+
+# Check the exact file content hex for first few bytes
+send "head -1 /opt/bidding-aggregator/app/web/templates/base.html | xxd | head -5\r"
+expect "# "
+send "echo '===HEX_HEAD==='\r"
+expect "# "
+
+# Check content around line 7 (the CSS link line)
+send "sed -n '7p' /opt/bidding-aggregator/app/web/templates/base.html\r"
+expect "# "
+send "echo '===LINE7==='\r"
+expect "# "
+
+# Nuclear option: clear all __pycache__, kill processes, restart
+send "find /opt/bidding-aggregator/app -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null; echo 'cleared pycache'\r"
+expect "# "
+
+# Kill ALL gunicorn processes forcefully
+send "pkill -9 -f gunicorn; sleep 2; ps aux | grep gunicorn | grep -v grep\r"
+expect "# "
+send "echo '===AFTER_KILL==='\r"
+expect "# "
+
+# Start fresh
+send "systemctl start bidding-web.service; sleep 3\r"
+expect "# "
+
+# Verify running
+send "ps aux | grep gunicorn | grep -v grep\r"
+expect "# "
+send "echo '===RUNNING==='\r"
+expect "# "
+
+# Test
+send "curl -s http://127.0.0.1:5000/login | head -10\r"
+expect "# "
+send "echo '===FINAL_TEST==='\r"
+expect "# "
+
+send "exit\r"
+expect eof

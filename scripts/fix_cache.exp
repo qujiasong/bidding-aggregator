@@ -1,0 +1,42 @@
+#!/usr/bin/expect
+set timeout 30
+spawn ssh -o StrictHostKeyChecking=no root@118.89.16.38
+expect "password:"
+send "qjs020108..\r"
+expect "# "
+
+# Find all __pycache__ in the app source (not venv)
+send "find /opt/bidding-aggregator/app -name '__pycache__' -type d 2>/dev/null\r"
+expect "# "
+send "echo '===CACHE_DIRS==='\r"
+expect "# "
+
+# Check for .pyc files
+send "find /opt/bidding-aggregator/app -name '*.pyc' 2>/dev/null\r"
+expect "# "
+send "echo '===PYC_FILES==='\r"
+expect "# "
+
+# Check Jinja2 cache dirs
+send "find /opt/bidding-aggregator -name 'jinja*cache' -type d 2>/dev/null; find /tmp -name 'jinja*' 2>/dev/null; find /opt/bidding-aggregator -name '.jinja*' 2>/dev/null\r"
+expect "# "
+send "echo '===JINJA_CACHE==='\r"
+expect "# "
+
+# Look at what template paths Jinja2 would search
+send "cd /opt/bidding-aggregator && /opt/bidding-aggregator/venv/bin/python3 -c \"
+from app import create_app
+app = create_app()
+loader = app.jinja_env.loader
+print('App jinja_env loader:', type(loader).__name__)
+# Flask uses DispatchingJinjaLoader
+from flask.templating import DispatchingJinjaLoader
+disp = app.jinja_env.loader
+print('Dispatch loaders:', disp.loaders if hasattr(disp, 'loaders') else 'no loaders attr')
+print('Dispatch app loader:', disp.app_loader if hasattr(disp, 'app_loader') else 'N/A')
+\"\r"
+expect "# "
+send "echo '===DONE==='\r"
+expect "# "
+send "exit\r"
+expect eof

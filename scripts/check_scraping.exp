@@ -1,0 +1,54 @@
+#!/usr/bin/expect
+set timeout 30
+spawn ssh -o StrictHostKeyChecking=no root@118.89.16.38
+expect "password:"
+send "qjs020108..\r"
+expect "# "
+
+# Check cron jobs
+send "crontab -u bidding -l 2>/dev/null || echo 'no bidding crontab'\r"
+expect "# "
+send "echo '===CRON==='\r"
+expect "# "
+
+# Check if data exists in database
+send "cd /opt/bidding-aggregator && /opt/bidding-aggregator/venv/bin/python3 -c \"
+from app import create_app
+from app.models import db, BiddingNotice
+from sqlalchemy import func
+app = create_app()
+with app.app_context():
+    total = BiddingNotice.query.count()
+    today_count = BiddingNotice.query.filter(func.date(BiddingNotice.publish_date) == func.date('now')).count()
+    latest = BiddingNotice.query.order_by(BiddingNotice.publish_date.desc()).first()
+    print(f'Total records: {total}')
+    print(f'Today records: {today_count}')
+    if latest:
+        print(f'Latest: {latest.title[:80]} ({latest.publish_date})')
+    else:
+        print('No records at all!')
+\"\r"
+expect "# "
+send "echo '===DB_CHECK==='\r"
+expect "# "
+
+# Check daily_run script
+send "cat /opt/bidding-aggregator/scripts/daily_run.sh 2>/dev/null | head -30\r"
+expect "# "
+send "echo '===DAILY_RUN==='\r"
+expect "# "
+
+# Check recent logs
+send "ls -lt /opt/bidding-aggregator/logs/ 2>/dev/null | head -10 || echo 'no logs dir'\r"
+expect "# "
+send "echo '===LOGS==='\r"
+expect "# "
+
+# Check if any log files have recent content
+send "tail -30 /opt/bidding-aggregator/logs/*.log 2>/dev/null | head -50 || echo 'no log files'\r"
+expect "# "
+send "echo '===LOG_CONTENT==='\r"
+expect "# "
+
+send "exit\r"
+expect eof

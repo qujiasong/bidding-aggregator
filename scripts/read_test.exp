@@ -1,0 +1,42 @@
+#!/usr/bin/expect
+set timeout 20
+spawn ssh -o StrictHostKeyChecking=no root@118.89.16.38
+expect "password:"
+send "qjs020108..\r"
+expect "# "
+
+# Check if Python can read the file correctly
+send "cd /opt/bidding-aggregator && /opt/bidding-aggregator/venv/bin/python3 -c \"
+with open('/opt/bidding-aggregator/app/web/templates/base.html', 'r') as f:
+    lines = f.readlines()
+    for i, line in enumerate(lines, 1):
+        if 'dashboard.css' in line:
+            print(f'Line {i}: {repr(line)}')
+\"\r"
+expect "# "
+send "echo '===PYTHON_READ==='\r"
+expect "# "
+
+# Also check Jinja2 template source directly
+send "cd /opt/bidding-aggregator && /opt/bidding-aggregator/venv/bin/python3 -c \"
+from app import create_app
+app = create_app()
+with app.app_context():
+    # Get the template source via Jinja2
+    loader = app.jinja_env.loader
+    # DispatchingJinjaLoader - try to get source
+    try:
+        source, filename, uptodate = loader.get_source(app, 'base.html')
+        for i, line in enumerate(source.split(chr(10)), 1):
+            if 'dashboard.css' in line:
+                print(f'Jinja2 source line {i}: {repr(line)}')
+        print(f'Template file path: {filename}')
+    except Exception as e:
+        print(f'Error: {e}')
+\"\r"
+expect "# "
+send "echo '===JINJA2_SOURCE==='\r"
+expect "# "
+
+send "exit\r"
+expect eof

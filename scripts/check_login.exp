@@ -1,0 +1,10 @@
+#!/usr/bin/expect
+set timeout 20
+spawn ssh -o StrictHostKeyChecking=no root@118.89.16.38
+expect "password:"
+send "qjs020108..\r"
+expect "# "
+send "cat /opt/bidding-aggregator/app/web/templates/login.html\r"
+expect "# "
+send "exit\r"
+expect eof

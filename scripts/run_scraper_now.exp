@@ -1,0 +1,33 @@
+#!/usr/bin/expect
+set timeout 120
+spawn ssh -o StrictHostKeyChecking=no root@118.89.16.38
+expect "password:"
+send "qjs020108..\r"
+expect "# "
+
+# 1. Check today's data and run scraper if needed
+send "echo '=== 今日数据 ===' \r"
+expect "# "
+send "sqlite3 /opt/bidding-aggregator/data/bidding.db \"SELECT COUNT(*) as today FROM bidding_notices WHERE date(publish_date) = date('now'); SELECT COUNT(*) as total FROM bidding_notices;\"\r"
+expect "# "
+send "echo '=== 最新记录 ==='\r"
+expect "# "
+send "sqlite3 /opt/bidding-aggregator/data/bidding.db \"SELECT title, publish_date FROM bidding_notices ORDER BY publish_date DESC LIMIT 5;\"\r"
+expect "# "
+
+# 2. Check the cron.daily script
+send "echo '=== CRON配置 ==='\r"
+expect "# "
+send "cat /etc/cron.daily/bidding-scraper 2>/dev/null\r"
+expect "# "
+
+# 3. Check if scraper can run (test sources)
+send "echo '=== 测试爬取 ==='\r"
+expect "# "
+send "cd /opt/bidding-aggregator && sudo -u bidding /opt/bidding-aggregator/venv/bin/python3 -m app.cli run 2>&1 | tail -40\r"
+expect "# "
+
+send "echo '=== DONE ==='\r"
+expect "# "
+send "exit\r"
+expect eof
